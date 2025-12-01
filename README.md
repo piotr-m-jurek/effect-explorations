@@ -1,31 +1,7 @@
 # Effect Package Template
 
-This template provides a solid foundation for building scalable and maintainable TypeScript package with Effect. 
+Bunch of explorations in Effect. I'm trying out things, and seeing how effect might be useful in different scenarios.
 
-## Running Code
+- Streams - I've actually never used streams conciously in production projects before. So that's a new fun thing to do.
+- Scopes and Releases - see how much is possible even when SIGINT or SIGTERM is sent to the process.
 
-This template leverages [tsx](https://tsx.is) to allow execution of TypeScript files via NodeJS as if they were written in plain JavaScript.
-
-To execute a file with `tsx`:
-
-```sh
-pnpm tsx ./path/to/the/file.ts
-```
-
-## Operations
-
-**Building**
-
-To build the package:
-
-```sh
-pnpm build
-```
-
-**Testing**
-
-To test the package:
-
-```sh
-pnpm test
-```
