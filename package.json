@@ -26,6 +26,8 @@
     "coverage": "vitest --coverage"
   },
   "dependencies": {
+    "@effect/platform": "^0.93.5",
+    "@effect/platform-bun": "^0.85.0",
     "effect": "^3.17.7"
   },
   "devDependencies": {
