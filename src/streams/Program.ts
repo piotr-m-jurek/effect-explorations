@@ -15,6 +15,7 @@ const streamLorem = Effect.gen(function*() {
   const data = fs.stream("src/lorem.txt")
   return  data.pipe(Stream.decodeText, Stream.splitLines, Stream.map((line) => line.trim()))
 
+}
 const parseLorem = function(data: string) {
   const lines = data.split("\n\n").map((line) => line.trim())
   const sentences = lines.map((line) => line.split(". "))

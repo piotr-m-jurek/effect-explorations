@@ -28,8 +28,7 @@ class TodoService extends Effect.Service<TodoService>()("TodoService", {
   scoped: Effect.gen(function*() {
     const fs = yield* FileSystem.FileSystem
     const store = yield* fs.readFileString("src/scopes-and-releases/data.json").pipe(
-      Effect.tryMap({ try: JSON.parse, catch: (error) => new Error(`Failed to parse JSON: ${error}`) }),
-      Effect.flatMap(Schema.decodeUnknown(StoreSchema))
+      Effect.flatMap(Schema.decodeUnknown(Schema.parseJson(StoreSchema)))
     )
 
     const storeRef = yield* Ref.make(store)

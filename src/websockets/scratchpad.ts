@@ -1,4 +1,4 @@
-import { Array, Console, Effect, Option, pipe, Schema } from "effect"
+import { Array, Console, Effect, flow, Option, pipe, Schema } from "effect"
 
 const SkipPrefixSchema = <T extends string>(prefix: T) =>
   Schema.transform(
@@ -11,21 +11,18 @@ const SkipPrefixSchema = <T extends string>(prefix: T) =>
     }
   )
 
-const KeyValueSchema = <T extends string>(key: T, valueSchema: Schema.Schema<any>) =>
+const KeyValueSchema = <T extends string, U>(key: T, valueSchema: Schema.Schema<U>) =>
   pipe(
     Schema.TemplateLiteralParser(
       Schema.Literal(`${key}=`),
       valueSchema
     ),
     Schema.transform(
-      Schema.Struct({
-        tag: Schema.Literal(key),
-        value: Schema.OptionFromSelf(valueSchema)
-      }),
+      Schema.TaggedStruct(key, { value: valueSchema }),
       {
         strict: true,
-        decode: ([, value]) => ({ tag: key as T, value: value === "" ? Option.none() : Option.some(value) }),
-        encode: (s) => [`${key}=`, Option.getOrElse(s.value, () => "")] as const
+        decode: ([, value]) => ({ _tag: key, value } as const),
+        encode: (s) => [`${key}=`, s.value] as const
       }
     )
   )
@@ -45,7 +42,7 @@ export const SubscriberSchema = KeyValueSchema("subscriber", Schema.Number)
 export const TmiSentTsSchema = KeyValueSchema("tmi-sent-ts", Schema.Number)
 export const TurboSchema = KeyValueSchema("turbo", Schema.Number)
 export const UserIdSchema = KeyValueSchema("user-id", Schema.Number)
-export const UserTypeSchema = KeyValueSchema("user-type", Schema.OptionFromNonEmptyTrimmedString)
+export const UserTypeSchema = KeyValueSchema("user-type", Schema.String)
 
 const TagFieldsSchema = Schema.Union(
   DisplayNameSchema,
@@ -64,7 +61,7 @@ const TagFieldsSchema = Schema.Union(
   TurboSchema,
   UserIdSchema,
   UserTypeSchema,
-  Schema.String
+  Schema.OptionFromNonEmptyTrimmedString
 )
 
 const TagsSchema = pipe(
@@ -93,12 +90,12 @@ const program = Effect.gen(function*() {
   const raw =
     `@badge-info=;badges=;bits=100;color=#008000;display-name=DexX3D;emotes=;first-msg=0;flags=;id=5e6e0233-fd47-447c-ad1b-b1c38eb80924;mod=0;returning-chatter=0;room-id=151368796;subscriber=0;tmi-sent-ts=1766087775776;turbo=0;user-id=611355802;user-type= :dexx3d!dexx3d@dexx3d.tmi.twitch.tv PRIVMSG #piratesoftware :Yarrcheer100\r\n`
 
+  // TODO: Consider hashmap for tags
   const [tags, _addressChannel, _message] = yield* Schema.decodeUnknown(PrivateMessageSchema)(raw)
-  const colorTag = pipe(Array.filter(Schema.is(ColorSchema))(tags), Array.take(1))
-  const timestampTag = pipe(
-    tags,
-    Array.filter(Schema.is(TmiSentTsSchema)),
-    Array.take(1)
+  const colorTag = yield* pipe(Array.filter(tags, Schema.is(ColorSchema)), Array.head)
+  const timestampTag = yield* pipe(
+    Array.filter(tags, Schema.is(TmiSentTsSchema)),
+    Array.head
   )
 
   yield* Console.log(`\nTags: `, JSON.stringify(tags))
